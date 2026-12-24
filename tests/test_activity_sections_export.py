@@ -117,8 +117,11 @@ def test_financial_all_slots_money_and_indicator_table(section_client, db, sampl
     for value in ['12.500,23', '0,00', '—', 'Merkez açıklaması', 'Birim açıklaması', 'Birim bulgusu',
                   'Varlık notu', 'Tedbir', 'Örnek kuruluş', 'Bilanço açıklaması', 'Aktif toplamı', 'Kayıt defteri', 'Sayım']:
         assert value in rendered
-    indicator = next(t for t in word.tables if t.cell(0, 0).text == 'Gösterge')
-    assert [c.text for c in indicator.rows[1].cells][:4] == ['Hizmet sayısı', 'Adet', '12.500,23', '0']
+    indicator = next(t for t in word.tables if t.cell(0, 0).text == 'Sıra')
+    assert [c.text for c in indicator.rows[0].cells][1:] == ['Gösterge Adı', 'Ölçü Birimi', f"Önceki Dönem Gerçekleşme ({payload['year'] - 1})",
+        'Hedeflenen Gösterge Değeri', 'Yılsonu Gerçekleşme Tahmini', 'Yılsonu Değeri', 'Gerçekleşme Oranı (%)', 'Gerçekleşme Durumu']
+    assert [c.text for c in indicator.rows[1].cells] == ['1', 'Hizmet sayısı', 'Adet', '—', '12.500,23', '—', '0', '0', 'Ulaşılmadı']
+    assert 'Hizmet sayısı · Kaynak: Kayıt defteri · Sayım · Sayfa 1 · 2027' in rendered
 
 
 def test_freeze_export_preserves_body_org_resources_and_assurances(section_client, db, sample, monkeypatch):
@@ -196,9 +199,11 @@ def test_core_pinned_targets_latest_actual_and_frozen_snapshot(section_client, d
         headers={'X-CSRF-Token':token}, json=actual_payload(expected_revision=1, value='99'))
     assert response.status_code == 200, response.text
     _, word = export(client, doc)
-    table = next(t for t in word.tables if t.cell(0, 0).text == 'Gösterge')
-    assert [c.text for c in table.rows[1].cells][:4] == ['Hizmet sayısı', 'Adet', '1,75', '2,750001']
-    assert 'Kayıt defteri' in table.rows[1].cells[4].text
+    table = next(t for t in word.tables if t.cell(0, 0).text == 'Sıra')
+    assert [c.text for c in table.rows[1].cells] == ['1', 'Hizmet sayısı', 'Adet', '—', '1,75', '—', '2,750001', '157,14', 'Aşıldı']
+    rendered = text(word)
+    assert 'Hizmet sayısı · Kaynak: ' in rendered and 'Kayıt defteri' in rendered
+    assert f"Alt Programın Adı: {before['subprogram']}" in rendered and before['subprogram'] and before['program']
 
 
 def test_template_error_is_actionable_turkish(section_client, monkeypatch, tmp_path):

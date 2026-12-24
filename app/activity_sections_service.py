@@ -514,6 +514,16 @@ def core_rows(db,revision_id,period_id):
              directions.get(definitions[b.definition_revision_id].indicator_id) or 'higher') for i,b in pairs]
 
 
+def subprogram_info(db,subprogram_id):
+    from .listing_memo import memo
+    from .models import SubProgram
+    def load():
+        sub=db.get(SubProgram,subprogram_id) if subprogram_id else None
+        if not sub:return {'program':'','subprogram':'','goal':''}
+        return {'program':sub.program.name if sub.program else '','subprogram':sub.name,'goal':sub.goal or ''}
+    return memo(db,('subprogram_info',subprogram_id),load)
+
+
 def core_summary(db,doc):
     from .activity_contract_service import indicator_direction
     from .listing_memo import memo
@@ -547,7 +557,12 @@ def core_summary(db,doc):
         if digest(definition.definition_json)!=definition.sha256:
             fail('Gösterge tanımı doğrulanamadı. Strateji ile gösterge raporunu kontrol edin.',409)
         data=json.loads(definition.definition_json)
+        sub=subprogram_info(db,data.get('subprogram_id'))
         indicators.append({'name':data['name'],'unit':data.get('unit'),'targets':data.get('targets',[]),
+            # CIV-229: Bakanlık izleme formu grouping; 2026 is the first program-budget
+            # year, so the previous-period actual stays empty (kılavuz 23.12.2026).
+            'program':sub['program'],'subprogram':sub['subprogram'],'subprogram_goal':sub['goal'],
+            'previous_actual':None,'year_end_estimate':data.get('year_end_estimate'),
             'direction':direction,
             'data_source':data.get('data_source',''), 'actual':latest.value if latest else None,
             'actual_state':latest.state if latest else 'missing','raw_text':latest.raw_text if latest else '',

@@ -166,26 +166,46 @@ class _ReportContent:
                                                           for row in statement['figures']])
 
     def core(self):
+        # CIV-229: Bakanlık "Performans Göstergesi Gerçekleşmeleri İzleme Formu"
+        # (FR Hazırlama Kılavuzu, 23.12.2026), one table per alt program.
+        from .indicator_monitoring import assessment, groups
         data = self.payload.get('core', {})
         self.paragraph(data.get('message', 'Gösterge sonucu bulunmuyor.'), NOTE)
-        rows = []
-        for item in data.get('indicators', []):
-            targets = '; '.join(format_number(target['value']) if target.get('state') == 'verified'
-                                else _text(target.get('raw_text')) for target in item.get('targets', []))
-            actual = format_number(item.get('actual')) if item.get('actual_state') == 'verified' else _text(item.get('raw_text'))
-            evidence = '; '.join(' · '.join(str(source.get(key, '')) for key in ('title', 'locator', 'source_revision'))
-                                 for source in item.get('evidence', []))
-            rows.append([item['name'], item.get('unit'), targets, actual,
-                         '\n'.join(filter(None, [item.get('data_source'), evidence]))])
-        self.table(['Gösterge', 'Ölçü Birimi', 'Hedef', 'Gerçekleşme', 'Kaynak'], rows)
-        for item in data.get('indicators', []):
-            if item.get('explanation'):
-                self.paragraph(f"{item['name']}: {item['explanation']}")
-            deviation = item.get('deviation', {})
-            if deviation.get('delta') is not None:
-                self.paragraph(f"{item['name']} · Hedeften fark: {format_number(deviation['delta'])}")
-            if deviation.get('corrective_action'):
-                self.paragraph(f"Düzeltici faaliyet: {deviation['corrective_action']}")
+        year = self.payload.get('year')
+        previous = f'Önceki Dönem Gerçekleşme ({year - 1})' if isinstance(year, int) else 'Önceki Dönem Gerçekleşme'
+        headers = ['Sıra', 'Gösterge Adı', 'Ölçü Birimi', previous, 'Hedeflenen Gösterge Değeri',
+                   'Yılsonu Gerçekleşme Tahmini', 'Yılsonu Değeri', 'Gerçekleşme Oranı (%)', 'Gerçekleşme Durumu']
+        for group in groups(data.get('indicators', [])):
+            if group['program'] or group['subprogram']:
+                self.paragraph(f"Programın Adı: {group['program'] or '—'}", CAPTION)
+                self.paragraph(f"Alt Programın Adı: {group['subprogram'] or '—'}", CAPTION)
+                self.paragraph(f"Alt Program Hedefi: {group['goal'] or '—'}", CAPTION)
+            rows = []
+            for number, item in enumerate(group['indicators'], 1):
+                targets = '; '.join(format_number(target['value']) if target.get('state') == 'verified'
+                                    else _text(target.get('raw_text')) for target in item.get('targets', []))
+                actual = format_number(item.get('actual')) if item.get('actual_state') == 'verified' else _text(item.get('raw_text'))
+                ratio, status = assessment(item)
+                rows.append([str(number), item['name'], item.get('unit'), format_number(item.get('previous_actual')),
+                             targets, format_number(item.get('year_end_estimate')), actual,
+                             format_number(ratio), status or '—'])
+            self.table(headers, rows)
+            for item in group['indicators']:
+                evidence = '; '.join(' · '.join(str(source.get(key, '')) for key in ('title', 'locator', 'source_revision'))
+                                     for source in item.get('evidence', []))
+                sources = ' · '.join(filter(None, [item.get('data_source'), evidence]))
+                if sources:
+                    self.paragraph(f"{item['name']} · Kaynak: {sources}", NOTE)
+            notes = [(item['name'], item.get('explanation'), item.get('deviation', {})) for item in group['indicators']]
+            if any(text or deviation.get('delta') is not None or deviation.get('corrective_action') for _, text, deviation in notes):
+                self.paragraph('Değerlendirme', CAPTION)
+            for name, text, deviation in notes:
+                if text:
+                    self.paragraph(f"{name}: {text}")
+                if deviation.get('delta') is not None:
+                    self.paragraph(f"{name} · Hedeften fark: {format_number(deviation['delta'])}")
+                if deviation.get('corrective_action'):
+                    self.paragraph(f"Düzeltici faaliyet: {deviation['corrective_action']}")
 
     def assurances(self, items):
         for item in items:
