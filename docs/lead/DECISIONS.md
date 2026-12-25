@@ -1901,3 +1901,22 @@ Next IDs: task CIV-229, decision D-493.
 - Live now: CIV-228 (workbook import writes first actuals with the workbook row as source, explanation re-import, one book check per apply, exact matches preselected; guide) and CIV-227 (small screen fixes).
 - Not checked on live: an actual workbook import (needs the real 2026 workbook; pilot step C3 with Ali). Pilot rule stays: import with Strateji Kullanıcısı, approve with Strateji Müdürü (D-492).
 Next IDs: task CIV-229, decision D-494.
+
+## D-494 (24 Dec 2026 ~19:20 Istanbul, CV Lider 77) — model defaults refreshed, HIERARCHY v1.13
+- Owner ask (24 Dec 16:18Z): review the new Claude, OpenAI and other models, find what is useful for Civensa, update. Reading stated in thread: the AI models/roles Civensa works with, not the app's software modules.
+- Findings (secondary sources, vendor claims; not tested in Civensa): GPT-6.3 Astra in Codex 11 Dec, Codex default from 15 Dec (CLI ≥ 0.177.1) — beinsure.com/news/openai-updates-codex-with-gpt-6-3-astra, releasebot.io/updates/openai/codex. Gemini 4 Argon retired, rerouted to Gemini 4 Carbon from 15 Dec; Gemini 4 Neon on AI Pro, Antigravity default; Gemini Helium 18 Dec (not adopted yet) — antigravity.google/docs/changelog, rohitai.com model-release list. Claude Opus 5.6 / Sonnet 5.6 21 Dec, same price — macrumors.com 2026/12/21. DeepSeek V4.1-Flash-1214 14 Dec replaced Flash automatically; V4.1-Pro undated — modelrumors.ai.
+- DECIDED (owner decision card 16:22Z, option "Evet, ikisini de değiştir"): Codex default GPT-6.3 Astra, Yüksek; Antigravity coder Gemini 4 Neon, High. HIERARCHY v1.13. DeepSeek, Gemini notebook, Copilot unchanged.
+- Lead model: Opus 5.6 is offered; the lead switches only when the owner says so (session tool rule).
+- Software: the app uses no LLM; no AI feature proposed now (pilot first).
+- Sync (rule 35): next Codex/Antigravity dispatch names the new model; Codex CLI on the Mac updated at the next CLI fix round. DeepSeek mirror GUNCEL-DURUM.md refreshed at the next Mac link.
+Next IDs: task CIV-229, decision D-495.
+
+## D-495 (25 Dec 2026 ~13:30 Istanbul, CV Lider 77) — Civensa aligned to the Bakanlık FR kılavuzu (23.12.2026)
+- BEYAN owner (25 Dec ~00:30): "Rehber güncellenecek… Sen sistemi güncelle." Sources: the ministry's "Faaliyet Raporu Hazırlama Kılavuzu" (ÇŞİDB Yerel Yönetimler, 23.12.2026); Strateji's "2026 Yılı Birim Faaliyet Haz. Rehberi" (son 24.12.2026, red = new tables); "Mali Bilgiler Tabloları S.16-37"; Strateji master workbook "2026 Performans Değerlendirme" (227 PG rows, 49 hedefs, HED. ETKİ). Copies in the project files fr-kilavuz-2026/. No earlier kılavuz exists (owner), so the change list is a gap analysis against Civensa, not a diff.
+- Strateji answers (Ali, via owner 25 Dec 09:33Z): status wording = kılavuz table (Ulaşıldı / Kısmen Ulaşıldı / Aşıldı); year-end estimate basis = his Excel; sapma explanations by directorates in the ministry form; İK / Makine / Bilgi İşlem / Mali data after 15 Jan.
+- Lead admitted a gap (owner asked why SP data was never requested): III.B.3 Stratejik Plan değerlendirme was free text only; CIV-232 adds the tables.
+- Tasks: CIV-229 izleme formu + CIV-231 default temel malî tablolar (lead-coded, PR #541); CIV-230 personel 2/A–2/E, taşıt özmal/kiralık, bilişim 6 kategori + Kurum Donanım Envanteri (Codex GPT-6.3 Astra Yüksek, PR #540, lead review: local 246 passed); CIV-232 SP değerlendirme tabloları; CIV-233 16 malî bilgiler tables (6 need new input). Packages in tasks/.
+- Open with Ali (Excel sent via owner 25 Dec): 57 workbook PGs without program/alt program; amaç of SH10, SH24, SH45 (their PG codes start SH02/…, SH01/…).
+- Owner (BEYAN 25 Dec): Codex subscription now the 20 USD plan → dispatch one Codex task at a time. GitHub billing paid (50,76 USD, 10:06Z); Actions ran again (DOĞRULANDI 10:08Z).
+- Lead PR guard (pull_request_target) for #539 had startup_failure under the lock; this commit re-triggers it with real content.
+Next IDs: task CIV-234, decision D-496.
