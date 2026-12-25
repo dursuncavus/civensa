@@ -328,7 +328,13 @@ def save_section(db,user,document_id,code,blocks,status,reason,expected_revision
         fail(f'{definition.title}: Gerekçe çok uzun. En fazla 10.000 karakter kullanın.')
     if status=='empty' and blocks:
         fail(f'{definition.title}: İçerik var. Taslak veya Hazır durumunu seçin.')
-    if status=='ready' and not has_text(blocks) and not has_resources(db,doc,code):
+    has_plan = False
+    if not doc.department_id and code == 'III.B.3':
+        from .strategic_plan import latest
+        has_plan = latest(db, doc, 'sp_import') is not None
+        if has_plan and status in {'empty', 'not_applicable'}:
+            fail('III.B.3 için gösterge tablosu yüklendi. Taslak veya Hazır durumunu seçin.')
+    if status=='ready' and not has_plan and not has_text(blocks) and not has_resources(db,doc,code):
         fail(f'{definition.title}: Hazır işaretlemek için metin veya kaynak tablosu girin; uygulanmıyorsa gerekçe yazın.')
     before=content_data(content)
     from .ar_typeset_keys import save_section_keys
@@ -644,6 +650,7 @@ def report_data(db,user,document_id,use_freeze=True,version=None,include_typeset
         result.update(release_history(db,doc),release_version=freeze.version,revision=doc.revision)
         if not doc.department_id and user.role != 'strategy':
             result.pop('unit_tables', None)
+            result.pop('strategic_plan', None)
         return result
     if doc.department_id and use_freeze:
         from .ar_unit_workflow_service import latest, verified_payload, view
@@ -676,6 +683,11 @@ def report_data(db,user,document_id,use_freeze=True,version=None,include_typeset
             'indicators':indicators,'link':'/activity-reports',
             'message':'Gösterge sonuçları onaylı birim sürümlerinden alınır. Eksik birimlerin onayını tamamlayın.'}
         result['core']=core
+        if user.role == 'strategy':
+            from .strategic_plan import report_plan
+            plan = report_plan(db, doc, approved)
+            if plan:
+                result['strategic_plan'] = plan
     from .activity_financial_service import financial_data, has_slot_data
     result['financial']=financial_data(db,doc)
     from .ar_unit_tables_service import report_data as unit_tables_data

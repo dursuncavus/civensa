@@ -1,0 +1,48 @@
+{% set plan = report.get('strategic_plan') %}
+{% macro revision_fields() %}
+<input type="hidden" name="csrf_token" value="{{ request.session.get('csrf_token') }}">
+<input type="hidden" name="expected_revision" value="{{ report.revision }}">
+{% endmacro %}
+{% if editable %}
+<details {% if not plan %}open{% endif %}>
+<summary>Stratejik plan verilerini yükle</summary>
+<p>Üç dosyayı birlikte seçin. Excel’de “veriler” sayfasını kullanın. Formülleri hesaplatıp dosyayı kaydedin.</p>
+{% if plan %}<p class="ar-warning">Yeni yükleme yeni bir taslak başlatır. Önceki hedef değerlendirmeleri geçmişte saklanır ve yeni taslağa aktarılmaz.</p>{% endif %}
+<form method="post" enctype="multipart/form-data" action="/activity-sections/reports/{{ report.id }}/strategic-plan">
+{{ revision_fields() }}
+<label>{{ report.year }} Performans Değerlendirme <input type="file" name="excel" accept=".xlsx" required></label>
+<label>Amaç ve Hedefler <input type="file" name="aims" accept=".docx" required></label>
+<label>Göstergelerden Sorumlu Birimler <input type="file" name="programs" accept=".docx" required></label>
+<button class="button primary">Tabloları oluştur</button>
+</form>
+</details>
+{% endif %}
+{% if plan %}
+<p>{{ plan.goals|length }} hedef · {{ plan.goals|map(attribute='indicators')|map('length')|sum }} gösterge</p>
+<details><summary>Kaynak doğrulama (SHA-256)</summary>
+{% for label, value in [('Kayıt',plan.sha256),('Excel',plan.hashes.excel),('Amaçlar',plan.hashes.aims),('Sorumlu birimler',plan.hashes.programs)] %}
+<p>{{ label }} <code style="overflow-wrap:anywhere">{{ value }}</code></p>
+{% endfor %}</details>
+<p>Onaylı birim raporundaki doğrulanmış değer kullanılır. Eşleşme veya doğrulanmış değer yoksa Excel toplamı gösterilir. Katkı hesabında oran en fazla %100 alınır. Oranı hesaplanamayan göstergenin katkısı ve hedef toplamı “—” ile gösterilir.</p>
+{% if editable %}<form method="post" action="/activity-sections/reports/{{ report.id }}/strategic-plan">
+{{ revision_fields() }}<input type="hidden" name="action" value="evaluate">{% endif %}
+{% for goal in plan.goals %}
+<details {% if loop.first %}open{% endif %}>
+<summary>{{ goal.aim.code }} · {{ goal.code }} · {{ goal.performance|ar_number }} % · {{ goal.indicators[0].department }}</summary>
+<dl>{% for label,value in sp.display(goal) %}<dt><strong>{{ label }}</strong></dt><dd class="ar-paragraph">{{ value }}</dd>{% endfor %}</dl>
+<div style="overflow-x:auto"><table class="ar-table">
+<thead><tr>{% for title in sp.columns(report.year) %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in goal.indicators %}<tr>{% for value in sp.cells(row) %}<td class="ar-paragraph">{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>
+{% for row in goal.indicators %}
+{% if row.warning %}<p class="ar-warning">{{ row.pg }} · {{ row.warning }}</p>{% endif %}
+{% if row.explanation %}<p>{{ row.pg }} · {{ row.explanation }}</p>{% endif %}
+{% for match in row.programs if match.similarity < 1 %}<p>{{ row.pg }} · Benzer adla eşleşti · {{ match.name }}</p>{% endfor %}
+{% endfor %}
+{% if editable %}<label>{{ goal.code }} Hedefe İlişkin Değerlendirmeler<textarea rows="3" maxlength="10000" name="text_{{ goal.code }}">{{ goal.evaluation }}</textarea></label>
+{% else %}<p>Hedefe İlişkin Değerlendirmeler</p><p class="ar-paragraph">{{ goal.evaluation or '—' }}</p>{% endif %}
+</details>
+{% endfor %}
+{% if editable %}<button class="button primary">Hedef değerlendirmelerini kaydet</button></form>
+<p>Tabloları kontrol ettikten sonra bölüm durumunu Hazır seçip bölümü kaydedin.</p>{% endif %}
+{% endif %}
