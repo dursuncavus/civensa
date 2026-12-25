@@ -1910,3 +1910,13 @@ Next IDs: task CIV-229, decision D-494.
 - Software: the app uses no LLM; no AI feature proposed now (pilot first).
 - Sync (rule 35): next Codex/Antigravity dispatch names the new model; Codex CLI on the Mac updated at the next CLI fix round. DeepSeek mirror GUNCEL-DURUM.md refreshed at the next Mac link.
 Next IDs: task CIV-229, decision D-495.
+
+## D-495 (25 Dec 2026 ~13:30 Istanbul, CV Lider 77) — Civensa aligned to the Bakanlık FR kılavuzu (23.12.2026)
+- BEYAN owner (25 Dec ~00:30): "Rehber güncellenecek… Sen sistemi güncelle." Sources: the ministry's "Faaliyet Raporu Hazırlama Kılavuzu" (ÇŞİDB Yerel Yönetimler, 23.12.2026); Strateji's "2026 Yılı Birim Faaliyet Haz. Rehberi" (son 24.12.2026, red = new tables); "Mali Bilgiler Tabloları S.16-37"; Strateji master workbook "2026 Performans Değerlendirme" (227 PG rows, 49 hedefs, HED. ETKİ). Copies in the project files fr-kilavuz-2026/. No earlier kılavuz exists (owner), so the change list is a gap analysis against Civensa, not a diff.
+- Strateji answers (Ali, via owner 25 Dec 09:33Z): status wording = kılavuz table (Ulaşıldı / Kısmen Ulaşıldı / Aşıldı); year-end estimate basis = his Excel; sapma explanations by directorates in the ministry form; İK / Makine / Bilgi İşlem / Mali data after 15 Jan.
+- Lead admitted a gap (owner asked why SP data was never requested): III.B.3 Stratejik Plan değerlendirme was free text only; CIV-232 adds the tables.
+- Tasks: CIV-229 izleme formu + CIV-231 default temel malî tablolar (lead-coded, PR #541); CIV-230 personel 2/A–2/E, taşıt özmal/kiralık, bilişim 6 kategori + Kurum Donanım Envanteri (Codex GPT-6.3 Astra Yüksek, PR #540, lead review: local 246 passed); CIV-232 SP değerlendirme tabloları; CIV-233 16 malî bilgiler tables (6 need new input). Packages in tasks/.
+- Open with Ali (Excel sent via owner 25 Dec): 57 workbook PGs without program/alt program; amaç of SH10, SH24, SH45 (their PG codes start SH02/…, SH01/…).
+- Owner (BEYAN 25 Dec): Codex subscription now the 20 USD plan → dispatch one Codex task at a time. GitHub billing paid (50,76 USD, 10:06Z); Actions ran again (DOĞRULANDI 10:08Z).
+- Lead PR guard (pull_request_target) for #539 had startup_failure under the lock; this commit re-triggers it with real content.
+Next IDs: task CIV-234, decision D-496.
