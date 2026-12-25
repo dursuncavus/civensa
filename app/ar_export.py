@@ -1,4 +1,5 @@
 """Render an EK-1 report snapshot using the owner's Word styles; no database access."""
+from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -66,15 +67,78 @@ class _ReportContent:
             if table.get('section_code') != code or not table['rows']:
                 continue
             self.paragraph(table['title'], CAPTION)
+            # Older snapshots carry no layout. Keep their exact detail tables and notes.
+            layout = table.get('layout')
+            if layout in {'distribution', 'staffing'}:
+                self.personnel(table)
+                continue
             columns = list(table['columns'])
             if not self.payload.get('department_id'):
                 columns = [('department', 'Müdürlük'), *columns]
+            if layout == 'software':
+                groups = {}
+                for row in table['rows']:
+                    groups.setdefault(row.get('category') or 'Grup belirtilmedi', []).append(row)
+                columns = [(key, label) for key, label in columns if key != 'category']
+                for category, rows in groups.items():
+                    self.table([label for _, label in columns],
+                               [[row.get(key) for key, _ in columns] for row in rows], category)
+                continue
             self.table([label for _, label in columns], [
                 [format_number(row.get(key)) if key in {'count', 'area'} else row.get(key)
                  for key, _ in columns] for row in table['rows']])
             for key, total in table.get('totals', {}).items():
                 label = dict(columns).get(key, key)
                 self.paragraph(f"{label} toplamı: {format_number(total['value'])} · Boş değer: {total['missing']}", NOTE)
+            if layout == 'vehicles':
+                self.vehicle_pivot(table['groups'])
+
+    def personnel(self, table):
+        headers = [label for _, label in table['columns']]
+        totals = table['totals']
+        groups = table['groups']
+        if 'category_order' in table:
+            order = table['category_order']
+            groups = sorted(groups, key=lambda row: order.index(row['category']))
+        if table['layout'] == 'staffing':
+            headers.append('Toplam')
+
+            def staffing_row(label, filled, vacant, incomplete):
+                total = None if incomplete else filled + vacant
+                return [label, format_number(filled), format_number(vacant), format_number(total)]
+
+            rows = [staffing_row(g['category'], g['count'], g['vacant_count'], g['missing'] or g['vacant_missing'])
+                    for g in groups]
+            rows.append(staffing_row('Toplam', totals['count']['value'], totals['vacant_count']['value'],
+                                     any(t['missing'] for t in totals.values())))
+        else:
+            headers.append('Oran (%)')
+            rows = []
+            total = totals['count']['value']
+            complete = total and not totals['count']['missing']
+            for group in groups:
+                share = None
+                if complete:
+                    share = (Decimal(group['count']) * 100 / total).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+                rows.append([group['category'], format_number(group['count']), format_number(share)])
+            rows.append(['Toplam', format_number(total), '100' if complete else '—'])
+        self.table(headers, rows)
+        for key, total in totals.items():
+            if total['missing']:
+                self.paragraph(f"{dict(table['columns'])[key]}: {total['missing']} boş değer. "
+                               "Toplamlar yalnızca bilinen değerleri içerir.", NOTE)
+
+    def vehicle_pivot(self, groups):
+        by_type = {}
+        totals = {}
+        for group in groups:
+            owner, count = group['ownership'], group['count']
+            by_type.setdefault(group['category'], {})[owner] = count
+            if count is not None:
+                totals[owner] = totals.get(owner, 0) + count
+        self.table(['TÜRÜ', 'SAHİP OLUNAN TAŞIT SAYISI', 'KİRALIK ARAÇ SAYISI'],
+                   [[category, format_number(counts.get('mülk')), format_number(counts.get('kira'))]
+                    for category, counts in [*by_type.items(), ('Toplam', totals)]], 'Taşıt Durumu')
 
     def unit_tables(self, code):
         from .ar_unit_tables_service import export_tables

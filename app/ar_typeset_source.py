@@ -104,7 +104,7 @@ def enrich(db, doc, payload):
                 source['complete'] = False
                 continue
             captured = unit['_typeset']
-            for kind in sections.TABLES:
+            for kind in unit['resources']:
                 source['resources'][kind].extend(captured['resources'][kind])
             for kind in ('aid', 'audit'):
                 source['entries'][kind + '_directorates'].extend(captured['entries'][kind])

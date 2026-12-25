@@ -113,7 +113,8 @@ def test_removal_migration_chain():
     from alembic.config import Config
     from alembic.script import ScriptDirectory
     scripts = ScriptDirectory.from_config(Config('alembic.ini'))
-    assert scripts.get_heads() == ['c219b1c2d3e4']
+    assert scripts.get_heads() == ['c230a1b2c3d4']
+    assert scripts.get_revision('c230a1b2c3d4').down_revision == 'c219b1c2d3e4'
     assert scripts.get_revision('c219b1c2d3e4').down_revision == 'c219a1b2c3d4'
 
 

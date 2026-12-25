@@ -58,7 +58,7 @@ def migrated():
 
 def test_single_head_and_parent():
     script = ScriptDirectory.from_config(Config(str(ROOT / 'alembic.ini')))
-    assert script.get_heads() == ['c219b1c2d3e4']
+    assert script.get_heads() == ['c230a1b2c3d4']
     assert script.get_revision('c085a1b2c3d4').down_revision == 'c086a1b2c3d4'
     assert script.get_revision('c086a1b2c3d4').down_revision == 'c084a1b2c3d4'
 
@@ -119,7 +119,7 @@ def test_downgrade_refuses_frozen_keyed_snapshots_without_losing_data(migrated, 
     assert 'Veriyi koruyan' in result.stderr
     assert 'ar_section_table_keys' in inspect(engine).get_table_names()
     with engine.connect() as conn:
-        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == 'c219b1c2d3e4'
+        assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar_one() == 'c230a1b2c3d4'
 
 
 def test_sqlite_upgrade_and_downgrade_retain_existing_checks(tmp_path):
@@ -136,6 +136,13 @@ def test_sqlite_upgrade_and_downgrade_retain_existing_checks(tmp_path):
         for revision,command in [('head','upgrade'),('c084a1b2c3d4','downgrade')]:
             migrate(revision,command)
             for table,checks in before.items():
-                assert {row['sqltext'] for row in inspect(engine).get_check_constraints(table)}==checks
+                actual = {row['sqltext'] for row in inspect(engine).get_check_constraints(table)}
+                if table == 'ar_resource_rows' and revision == 'head':
+                    # CIV-230 expands just table_kind and adds the vacancy guard.
+                    original = next(c for c in checks if c.startswith('table_kind '))
+                    checks = (checks - {original}) | {
+                        original[:-1] + ",'staffing','age','service_years')",
+                        'vacant_count IS NULL OR vacant_count >= 0'}
+                assert actual == checks
     finally:
         engine.dispose()
