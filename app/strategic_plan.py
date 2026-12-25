@@ -39,12 +39,17 @@ def snapshot(db, doc):
     return dict(source, sha256=envelope['sha256'], id=record.id)
 
 
-def editable(db, user, document_id, expected_revision):
+def document(db, user, document_id):
     doc = sections.document(db, user, document_id)
     if doc.department_id or user.role != 'strategy':
         sections.fail('Bu işlem için Strateji hesabıyla idare raporunu açın.', 403)
-    if user.department_id and db.get(Department, user.department_id).organization_id != doc.organization_id:
+    unit = db.get(Department, user.department_id) if user.department_id else None
+    if user.department_id and (not unit or unit.organization_id != doc.organization_id):
         sections.fail('Farklı kurumun stratejik planı değiştirilemez. Kendi kurumunuzun raporunu açın.', 403)
+    return doc
+
+
+def editable(db, user, doc, expected_revision):
     definition, content = sections.section_pair(db, doc, CODE)
     sections.writable(db, user, doc, expected_revision, definition)
     return doc, content
@@ -57,11 +62,13 @@ def touch(doc, content, user):
 
 
 def upload(db, user, document_id, expected_revision, excel, aims, programs):
-    doc, content = editable(db, user, document_id, expected_revision)
+    doc = document(db, user, document_id)
     year = db.get(ReportingPeriod, doc.period_id).year
     if not 2025 <= year <= 2029:
         sections.fail('Bu plan 2025–2029 dönemine aittir. İlgili yılın idare raporunu açın.')
     source = parse(year, excel, aims, programs)
+    # Parse before taking the organization-wide freeze lock. Recheck revision under lock.
+    doc, content = editable(db, user, doc, expected_revision)
     # Pin the period's alt program text, also for rows with no actual yet.
     subgoals = {}
     for program, subprogram, goal in db.execute(select(Program.name, SubProgram.name, SubProgram.goal)
@@ -91,7 +98,7 @@ def evaluations(db, doc, plan):
 
 
 def evaluate(db, user, document_id, expected_revision, texts):
-    doc, content = editable(db, user, document_id, expected_revision)
+    doc, content = editable(db, user, document(db, user, document_id), expected_revision)
     plan = snapshot(db, doc)
     if not plan or set(texts) != {goal['code'] for goal in plan['goals']}:
         sections.fail('Hedef listesi değişti. III.B.3 sayfasını yenileyip her hedefi kontrol edin.', 409)

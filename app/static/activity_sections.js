@@ -40,7 +40,7 @@
     });
   });
   const dirtyForms = new Set();
-  document.querySelectorAll('[data-ar-section-form], [data-ar-resource-form]').forEach(form => {
+  document.querySelectorAll('[data-ar-section-form], [data-ar-resource-form], [data-ar-plan-form]').forEach(form => {
     form.addEventListener('input', () => { dirtyForms.add(form); });
     form.addEventListener('submit', event => {
       if (event.submitter && [...dirtyForms].some(other => other !== form) && !window.confirm('Bu form kaydedilecek. Diğer formlardaki kaydedilmemiş değişiklikler kaybolabilir. Devam edilsin mi?')) {

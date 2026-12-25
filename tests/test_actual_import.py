@@ -1,7 +1,7 @@
 """CIV-192: only synthetic workbooks and disposable PostgreSQL."""
 import io
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 import pytest
 from fastapi import HTTPException
@@ -223,7 +223,7 @@ def test_headers_expiry_and_non_strategy_403(client, db, sample, scenario):
     with pytest.raises(HTTPException, match='Gösterge Adı'):
         imp.preview_import(db, sample['strategy'], scenario['revision_id'], workbook([], headers=[h for h in HEADERS if h != 'Gösterge Adı']))
     record, p = preview(db, sample, scenario, [{'name':'Hizmet sayısı'}])
-    record.created_at = datetime.now() - timedelta(hours=25); db.commit()
+    record.created_at = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=25); db.commit()
     assert client.get(f'/activity-reports/imports/{record.id}').status_code == 410
     app.dependency_overrides[require_user] = lambda: sample['user']
     assert client.get(f'/activity-reports/imports/{record.id}').status_code == 403

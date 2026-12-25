@@ -111,12 +111,12 @@ def read_programs(stream):
 
 def headers(year):
     return {
-        'theme': ('Ana Hizmet Alanları',), 'title': ('Stratejik Hedef',),
-        'code': ('Stratejik Hedef Kodu',), 'department': HEADERS['department'],
+        'theme': ('Ana Hizmet Alanları', 'Ana Hizmet Alanı'), 'title': ('Stratejik Hedef',),
+        'code': ('Stratejik Hedef Kodu', 'SH Kodu'), 'department': HEADERS['department'],
         'pg': ('Performans Göstergesi Kodu', 'PG Kodu'),
         'name': (*HEADERS['name'], 'Performans Göstergeleri'),
         'method': HEADERS['method'], 'unit': HEADERS['unit'],
-        'weight': ('Hed. Etki (%)', 'Hedefe Etkisi (%)'),
+        'weight': ('Hed. Etki (%)', 'Hedefe Etkisi (%)', 'Hedef etkisi'),
         'target': (f'{year} Hedef Değeri', f'{year} Hedef'),
         'total': (f'{year} Yılı Gerçekleşen Toplamı', f'{year} Yılı 4. Çeyrek Gerçekleşen Toplamı',
                   'Gerçekleşen Toplamı', 'Q4 Gerçekleşen Toplamı'),
