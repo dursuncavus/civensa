@@ -46,7 +46,8 @@ ENTRY_FIELDS = {
     'explanations':[('row_key','Bütçe Satırı'),('explanation','Sapma Açıklaması')]}
 SLOTS = {'expenditure':'III.A.1','programme':'III.A.1','revenue':'III.A.1','policy':'III.A.1',
     'explanations':'III.A.1','statements':'III.A.2','assets':'III.A.2','audit':'III.A.3','aid':'III.A.4'}
-DEFAULT_STATEMENTS = ('Bilanço','Faaliyet Sonuçları Tablosu')
+# CIV-231: temel malî tablolar the Bakanlık FR kılavuzu (23.12.2026) shows for every belediye.
+DEFAULT_STATEMENTS = ('Bilanço','Faaliyet Sonuçları Tablosu','Nakit Akış Tablosu','Öz Kaynak Değişim Tablosu','Borç Dağılımı')
 MONEY_FIELDS = {k for k,_ in EXPENSE_FIELDS + REVENUE_FIELDS}
 from .config import attachment_max_bytes
 MAX_FILE = attachment_max_bytes()
