@@ -95,4 +95,4 @@ def test_postgres_removal_guards_and_data_preserving_downgrade(postgres_template
         with engine.connect() as conn:
             assert conn.execute(text('SELECT count(*) FROM ar_unit_photo_removals')).scalar() == 2
             assert conn.execute(text('SELECT count(*) FROM ar_unit_photos')).scalar() == 3
-            assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar() == 'c219b1c2d3e4'
+            assert conn.execute(text('SELECT version_num FROM alembic_version')).scalar() == 'c230a1b2c3d4'
