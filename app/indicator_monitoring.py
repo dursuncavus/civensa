@@ -34,12 +34,14 @@ def assessment(item):
     if ratio is None:
         # Lower-is-better with a zero actual, or a zero target: only met/not met is known.
         return None, ACHIEVED if met else MISSED
-    ratio = Decimal(ratio).quantize(Decimal('.01'))
+    # Classify on the exact ratio; round only the displayed rate.
+    ratio = Decimal(ratio)
+    shown = ratio.quantize(Decimal('.01'))
     if ratio >= EXCEED_FROM:
-        return ratio, EXCEEDED
+        return shown, EXCEEDED
     if met:
-        return ratio, ACHIEVED
-    return ratio, PARTIAL if ratio > 0 else MISSED
+        return shown, ACHIEVED
+    return shown, PARTIAL if ratio > 0 else MISSED
 
 
 def groups(indicators):

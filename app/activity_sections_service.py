@@ -515,14 +515,12 @@ def core_rows(db,revision_id,period_id):
 
 
 def year_end_estimate(data,latest):
-    """Strateji (Ali, 25.12.2026): the Strateji master workbook is the basis of the
-    year-end estimate, so a verified actual imported from that workbook is shown
-    as the estimate; otherwise only an estimate pinned in the definition is used."""
-    from .actual_import_service import WORKBOOK_SOURCE_TITLE
-    if latest and latest.state=='verified' and any(isinstance(e,dict) and e.get('title')==WORKBOOK_SOURCE_TITLE
-            for e in json.loads(latest.evidence_json or '[]')):
-        return latest.value
-    return data.get('year_end_estimate')
+    """Strateji (Ali, 25.12.2026): the Strateji Excel is the basis of the year-end
+    estimate. Strateji enters every 2026 actual (D-479), by that workbook or on
+    screen, so a pinned estimate wins and otherwise the verified actual is shown."""
+    if data.get('year_end_estimate') is not None:
+        return data.get('year_end_estimate')
+    return latest.value if latest and latest.state=='verified' else None
 
 
 def subprogram_info(db,subprogram_id):

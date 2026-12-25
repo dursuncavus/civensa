@@ -34,15 +34,17 @@ def test_groups_keep_order_and_old_payloads():
         ('P', 'A', 'H', 2), ('P', 'B', '', 1), ('', '', '', 1)]
 
 
-def test_year_end_estimate_comes_from_the_strateji_workbook_actual():
-    import json
+def test_year_end_estimate_is_the_pinned_estimate_or_the_verified_actual():
     from types import SimpleNamespace
     from app.activity_sections_service import year_end_estimate
-    from app.actual_import_service import WORKBOOK_SOURCE_TITLE
-    workbook = SimpleNamespace(state='verified', value=Decimal('42'),
-        evidence_json=json.dumps([{'title': WORKBOOK_SOURCE_TITLE, 'locator': 'veriler sayfası, 3. satır'}]))
-    screen = SimpleNamespace(state='verified', value=Decimal('42'), evidence_json=json.dumps([{'title': 'Kayıt defteri'}]))
-    assert year_end_estimate({}, workbook) == Decimal('42')
-    assert year_end_estimate({}, screen) is None
-    assert year_end_estimate({'year_end_estimate': '40'}, screen) == '40'
+    verified = SimpleNamespace(state='verified', value=Decimal('42'))
+    draft = SimpleNamespace(state='draft', value=Decimal('42'))
+    assert year_end_estimate({}, verified) == Decimal('42')
+    assert year_end_estimate({'year_end_estimate': '40'}, verified) == '40'
+    assert year_end_estimate({}, draft) is None
     assert year_end_estimate({}, None) is None
+
+
+def test_status_uses_the_unrounded_ratio():
+    assert assessment(item('109.999', '100'))[1] == 'Ulaşıldı'
+    assert assessment(item('1', '100000')) == (Decimal('0.00'), 'Kısmen Ulaşıldı')

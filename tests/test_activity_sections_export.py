@@ -200,7 +200,7 @@ def test_core_pinned_targets_latest_actual_and_frozen_snapshot(section_client, d
     assert response.status_code == 200, response.text
     _, word = export(client, doc)
     table = next(t for t in word.tables if t.cell(0, 0).text == 'Sıra')
-    assert [c.text for c in table.rows[1].cells] == ['1', 'Hizmet sayısı', 'Adet', '—', '1,75', '—', '2,750001', '157,14', 'Aşıldı']
+    assert [c.text for c in table.rows[1].cells] == ['1', 'Hizmet sayısı', 'Adet', '—', '1,75', '2,750001', '2,750001', '157,14', 'Aşıldı']
     rendered = text(word)
     assert 'Hizmet sayısı · Kaynak: ' in rendered and 'Kayıt defteri' in rendered
     assert f"Alt Programın Adı: {before['subprogram']}" in rendered and before['subprogram'] and before['program']
