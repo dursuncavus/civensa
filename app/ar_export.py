@@ -9,7 +9,7 @@ from docx.enum.section import WD_SECTION, WD_ORIENT
 from docx.enum.text import WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Length, Twips
+from docx.shared import Length, Pt, Twips
 
 from .numbers import format_number
 
@@ -229,6 +229,29 @@ class _ReportContent:
                     self.table(['Özet Kalem', 'Tutar'], [[row['label'], format_number(row['amount'], money=True)]
                                                           for row in statement['figures']])
 
+    def strategic_plan(self):
+        from .strategic_plan import cells, columns, display
+        goals = self.payload.get('strategic_plan', {}).get('goals', [])
+        for index, goal in enumerate(goals):
+            if index:
+                self.page_break()
+            notes = [f"{row['pg']} · {text}" for row in goal['indicators']
+                     for text in (row['explanation'], row['warning']) if text]
+            if goal['performance'] is None:
+                notes.append('Oranı hesaplanamayan gösterge bulunduğu için H performansı hesaplanamadı.')
+            if goal['evaluation']:
+                notes.insert(0, goal['evaluation'])
+            self.goal_table(display(goal), columns(self.payload['year']),
+                            [cells(row) for row in goal['indicators']], notes)
+
+    def goal_table(self, metadata, headers, rows, notes):
+        for label, value in metadata:
+            self.paragraph(f'{label} · {value}', NOTE)
+        self.table(headers, rows)
+        self.paragraph('Hedefe İlişkin Değerlendirmeler', CAPTION)
+        for text in notes or ['—']:
+            self.paragraph(text)
+
     def core(self):
         # CIV-229: Bakanlık "Performans Göstergesi Gerçekleşmeleri İzleme Formu"
         # (FR Hazırlama Kılavuzu, 23.12.2026), one table per alt program.
@@ -373,6 +396,53 @@ class _Report(_ReportContent):
         section.different_first_page_header_footer = False
         return section
 
+    def goal_table(self, metadata, headers, rows, notes):
+        # Keep one portrait grid per hedef. Metadata and comments span the
+        # numeric columns so long names do not dictate every column's width.
+        section = self.doc.sections[-1]
+        width = Length(section.page_width - section.left_margin - section.right_margin).twips
+        table = self.doc.add_table(rows=0, cols=6)
+        table.style = 'Civensa Tablo'
+        table.autofit = False
+        for column, percent in zip(table.columns, (36, 10, 11, 15, 15, 13)):
+            column.width = Twips(round(width * percent / 100))
+
+        def line(values, heading=False, footer=False):
+            row = table.add_row()
+            cells = row.cells
+            if len(values) == 2:
+                cells = [cells[0], cells[1].merge(cells[-1])]
+            elif len(values) == 1:
+                cells = [cells[0].merge(cells[-1])]
+            if not footer:
+                row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+            for index, (cell, value) in enumerate(zip(cells, values)):
+                label = heading or (len(values) == 2 and index == 0)
+                if label:
+                    shade = OxmlElement('w:shd')
+                    shade.set(qn('w:fill'), 'E7EFF5')
+                    cell._tc.get_or_add_tcPr().append(shade)
+                paragraph = cell.paragraphs[0]
+                paragraph.style = CAPTION if label else BODY
+                fmt = paragraph.paragraph_format
+                fmt.space_before = fmt.space_after = Pt(3)
+                fmt.line_spacing = 1
+                fmt.keep_with_next = heading or len(values) == 2
+                fmt.keep_together = False
+                if len(values) == 6 and index:
+                    paragraph.alignment = 1
+                run = paragraph.add_run(_text(value))
+                run.bold = label
+                run.font.size = Pt(8 if len(values) == 6 else 9)
+
+        for pair in metadata:
+            line(pair)
+        line(headers, heading=True)
+        for values in rows:
+            line(values)
+        line(['Hedefe İlişkin Değerlendirmeler'], heading=True)
+        line(['\n'.join(notes)], footer=True)
+
     def table(self, headers, rows, title=None):
         if not headers:
             return
@@ -431,6 +501,8 @@ def _render_activity_report(report):
         report.financial(section['code'])
         if section['code'] == 'III.B.2.i':
             report.core()
+        if section['code'] == 'III.B.3' and not payload.get('department_id'):
+            report.strategic_plan()
         report.assurances(section.get('assurances', []))
 
 

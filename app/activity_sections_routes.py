@@ -163,6 +163,7 @@ def register(app):
     from .sunum_highlights import register as register_highlights
     register_highlights(app)
     app.add_middleware(SunumSecurityHeaders)
+    from . import strategic_plan
     templates.env.filters['ar_number']=format_number
     templates.env.filters['ar_time']=turkey_time
     templates.env.filters['ar_text']=blocks_text
@@ -459,7 +460,29 @@ def register(app):
             'category_options':service.CATEGORY_OPTIONS, 'category_suggestions':service.CATEGORY_SUGGESTIONS,
             'resource_numbers':service.RESOURCE_NUMBERS,
             'owners':{'directorate':'Müdürlük','strategy':'Strateji','finance':'Mali Hizmetler'},
-            'events':events}
+            'sp':strategic_plan,
+            'events':[e for e in events if user.role == 'strategy' or not e.action.startswith('sp_')]}
+
+    @router.post('/activity-sections/reports/{document_id}/strategic-plan')
+    async def plan_form(document_id:int, request:Request, db:Session=Depends(get_db), user=Depends(require_user)):
+        from starlette.concurrency import run_in_threadpool
+        from .actual_import_service import MAX_FILE
+        back = f'/activity-sections/reports/{document_id}?code=III.B.3'
+        try:
+            form = await request.form()
+            args = (db, user, document_id, integer(form.get('expected_revision')))
+            if form.get('action') == 'evaluate':
+                texts = {key[5:]: str(value).strip() for key, value in form.items() if key.startswith('text_')}
+                await run_in_threadpool(transact, db, lambda: strategic_plan.evaluate(*args, texts))
+            else:
+                uploads = []
+                for key in ('excel', 'aims', 'programs'):
+                    file = form.get(key)
+                    uploads.append(await file.read(MAX_FILE + 1) if hasattr(file, 'read') else b'')
+                await run_in_threadpool(transact, db, lambda: strategic_plan.upload(*args, *uploads))
+            return RedirectResponse(back, 303)
+        except HTTPException as error:
+            return error_page(request, user, error, back)
 
     @router.get('/activity-sections/reports/{document_id}')
     def editor(document_id:int,request:Request,code:str='I.A',db:Session=Depends(get_db),user=Depends(require_user)):
