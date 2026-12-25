@@ -14,18 +14,36 @@ from .pp_errors import pp_error
 
 STATUSES = {'empty':'Boş', 'draft':'Taslak', 'ready':'Hazır', 'not_applicable':'Uygulanamaz'}
 CORE = 'III.B.2.i'
-EMPLOYMENT = ['memur','sözleşmeli personel','işçi — kadrolu','işçi — geçici','şirket personeli/hizmet alımı','diğer']
+EMPLOYMENT = ['memur','sözleşmeli personel','işçi — kadrolu','işçi — geçici','şirket personeli/hizmet alımı','diğer',
+    'memur — Genel İdare Hizmetleri', 'memur — Teknik Hizmetler', 'memur — Sağlık Hizmetleri',
+    'memur — Yardımcı Hizmetler', 'memur — Avukatlık Hizmetleri', '4/B sözleşmeli']
+CATEGORY_OPTIONS = {
+    'employment': EMPLOYMENT,
+    'age': ['18-25', '26-30', '31-35', '36-40', '41-45', '46-50', '51-55', '56-60', '61 ve üzeri'],
+    'service_years': ['0-5', '6-10', '11-15', '16-20', '21-25', '26 yıl ve üzeri'],
+    'software': ['Akıllı Şehir Uygulamaları', 'Şehircilik Uygulamaları', 'Çevre Uygulamaları',
+                 'Kurumsal Uygulamalar', 'Mobil Uygulamalar', 'Yapay Zekâ Uygulamaları', 'Diğer'],
+}
+CATEGORY_SUGGESTIONS = {
+    'education': ['İlköğretim', 'Lise', 'Ön Lisans', 'Lisans', 'Lisans Üstü', 'Doktora'],
+    'vehicles': ['Binek vb. Taşıtlar', 'İş makinaları', 'Yük taşıyıcıları', 'Diğer (İtfaiye, Cenaze, Ambulans, Traktör vb.)'],
+}
+
 # Column IDs are stable storage keys; labels are always Turkish.
 TABLES = {
     'employment': ('I.C.4','İstihdam Türüne Göre Personel',[('category','İstihdam türü'),('count','Kişi sayısı')]),
     'education': ('I.C.4','Öğrenim Durumuna Göre Personel',[('category','Öğrenim düzeyi'),('count','Kişi sayısı')]),
     'gender': ('I.C.4','Cinsiyete Göre Personel',[('category','Cinsiyet'),('count','Kişi sayısı')]),
+    'staffing': ('I.C.4','Dolu ve Boş Kadro Dağılımı',[('category','Kadro Türü'),('count','Dolu'),('vacant_count','Boş')]),
+    'age': ('I.C.4','Belediye Personelinin Yaş Durumuna Göre Dağılımı',[('category','Yaş Grubu'),('count','Sayı')]),
+    'service_years': ('I.C.4','Belediye Personelinin Hizmet Yılına Göre Dağılımı',[('category','Yıl Aralığı'),('count','Personel Sayısı')]),
     'buildings': ('I.C.1','Binalar ve Hizmet Birimleri',[('name','Adı'),('category','Türü'),('address','Adres / mahalle'),('area','Alan (m²)'),('ownership','Mülkiyet')]),
     'vehicles': ('I.C.1','Taşıtlar',[('category','Türü'),('count','Adet'),('ownership','Mülkiyet')]),
-    'hardware': ('I.C.3','Donanım',[('category','Türü'),('count','Adet')]),
-    'software': ('I.C.3','Yazılım ve Sistemler',[('name','Adı'),('purpose','Kullanım amacı')]),
+    'hardware': ('I.C.3','Kurum Donanım Envanteri',[('category','Türü'),('count','Adet')]),
+    'software': ('I.C.3','Yazılım ve Sistemler',[('category','Uygulama grubu'),('name','Adı'),('purpose','Kullanım amacı')]),
 }
-RESOURCE_FIELDS = ('name','category','address','purpose','ownership','count','area')
+RESOURCE_NUMBERS = ('count', 'area', 'vacant_count')
+RESOURCE_FIELDS = ('name','category','address','purpose','ownership', *RESOURCE_NUMBERS)
 
 
 def fail(message, status=422):
@@ -330,17 +348,31 @@ def has_text(blocks):
 
 
 def row_data(row):
-    return {k:getattr(row,k) for k in RESOURCE_FIELDS}
+    return {k:getattr(row,k) for k in RESOURCE_FIELDS if k != 'vacant_count' or row.table_kind == 'staffing'}
+
+
+def resource_total(rows, field):
+    known = [row[field] for row in rows if row[field] is not None]
+    return {'value': sum(known) if known else None, 'missing': len(rows) - len(known)}
 
 
 def resources(db,doc):
     docs=[doc] if doc.department_id else []
     result={k:{'section_code':v[0],'title':v[1],'columns':v[2],'rows':[],'totals':{},'source_documents':[]} for k,v in TABLES.items()}
+    # Capture the layout with the facts. Pre-guide approvals retain their original columns.
+    for kind in ('employment', 'education', 'gender', 'age', 'service_years'):
+        result[kind]['layout'] = 'distribution'
+    for kind in ('staffing', 'vehicles', 'software'):
+        result[kind]['layout'] = kind
+    for kind in ('age', 'service_years'):
+        result[kind]['category_order'] = CATEGORY_OPTIONS[kind].copy()
     if not doc.department_id:
         from .ar_unit_workflow_service import approved_sources
         approved,_=approved_sources(db,doc)
         for approval,payload in approved:
             for kind,table in result.items():
+                if kind not in payload['resources']:
+                    continue
                 table['rows'].extend(payload['resources'][kind]['rows'])
                 table['source_documents'].append({'id':approval.document_id,'revision':payload['revision'],
                     'approval_id':approval.id,'sha256':approval.sha256})
@@ -354,21 +386,23 @@ def resources(db,doc):
         for table in result.values():
             table['source_documents'].append({'id':source.id,'revision':source.revision})
     for kind,table in result.items():
-        for field in ('count','area'):
-            if field in dict(TABLES[kind][2]):
-                values=[r[field] for r in table['rows']]
-                known=[v for v in values if v is not None]
-                table['totals'][field]={'value':sum(known) if known else None,'missing':sum(v is None for v in values)}
-        # Keep categories and ownership distinct when consolidating, and disclose
-        # missing observations instead of silently converting them to zero.
-        if 'count' in table['totals']:
-            groups={}
-            for row in table['rows']:
-                key=(row['category'],row['ownership'])
-                groups.setdefault(key,[]).append(row['count'])
-            table['groups']=[{'category':key[0],'ownership':key[1],
-                'count':sum(v for v in values if v is not None) if any(v is not None for v in values) else None,
-                'missing':sum(v is None for v in values)} for key,values in groups.items()]
+        columns = dict(table['columns'])
+        for field in RESOURCE_NUMBERS:
+            if field in columns:
+                table['totals'][field] = resource_total(table['rows'], field)
+        if 'count' not in columns:
+            continue
+        groups = {}
+        for row in table['rows']:
+            groups.setdefault((row['category'], row['ownership']), []).append(row)
+        table['groups'] = []
+        for (category, ownership), rows in groups.items():
+            count = resource_total(rows, 'count')
+            group = dict(category=category, ownership=ownership, count=count['value'], missing=count['missing'])
+            if kind == 'staffing':
+                vacant = resource_total(rows, 'vacant_count')
+                group.update(vacant_count=vacant['value'], vacant_missing=vacant['missing'])
+            table['groups'].append(group)
     return result
 
 
@@ -384,27 +418,33 @@ def normalize_rows(kind,rows):
     for i,row in enumerate(rows,1):
         if not isinstance(row,dict) or set(row)-set(allowed)-{'stable_key'}:
             fail(f'{TABLES[kind][1]}, {i}. satır: Sütunlar geçersiz. Tablodaki alanları kullanın.')
-        item={key:None if key in {'count','area'} else '' for key in RESOURCE_FIELDS}
+        item={key:None if key in RESOURCE_NUMBERS else '' for key in RESOURCE_FIELDS}
         for key,label in allowed.items():
             value=row.get(key)
-            if key in {'count','area'}:
+            if kind=='software' and key=='category' and value is None:
+                value=''
+            if key in RESOURCE_NUMBERS:
                 if value is None:
                     item[key]=None;continue
                 if isinstance(value,bool) or not isinstance(value,(int,float,Decimal)):
                     fail(f'{TABLES[kind][1]}, {i}. satır, {label}: Sayı girin veya alanı boş bırakın.')
                 try:
                     number=Decimal(str(value))
-                    if not number.is_finite() or number<0 or number>=(Decimal('2147483648') if key=='count' else Decimal('1e15')) or number!=number.quantize(Decimal('1') if key=='count' else Decimal('.01')):
+                    limit, step = (Decimal('1e15'), Decimal('.01')) if key=='area' else (2147483648, Decimal(1))
+                    if not number.is_finite() or not 0 <= number < limit or number != number.quantize(step):
                         raise ValueError()
                 except (InvalidOperation,ValueError):
                     fail(f'{TABLES[kind][1]}, {i}. satır, {label}: Negatif olmayan geçerli bir sayı girin.')
-                item[key]=int(number) if key=='count' else number
+                item[key]=int(number) if key!='area' else number
             else:
                 if not isinstance(value,str) or len(value)>2000:
                     fail(f'{TABLES[kind][1]}, {i}. satır, {label}: En fazla 2.000 karakter metin girin.')
                 item[key]=value.strip()
-        if kind=='employment' and item['category'] not in EMPLOYMENT:
-            fail(f'İstihdam tablosu, {i}. satır: Listeden geçerli bir istihdam türü seçin.')
+        if kind in CATEGORY_OPTIONS and item['category'] not in CATEGORY_OPTIONS[kind]:
+            if kind != 'software' or item['category']:
+                fail(f"{TABLES[kind][1]}, {i}. satır, {allowed['category']}: Listeden geçerli bir değer seçin.")
+        if kind=='software' and not item['name']:
+            fail(f'Yazılım ve Sistemler, {i}. satır: Yazılım adını girin.')
         if kind in {'buildings','vehicles'} and item['ownership'] not in (['mülk','kira','tahsis'] if kind=='buildings' else ['mülk','kira']):
             fail(f'{TABLES[kind][1]}, {i}. satır: Geçerli mülkiyet türünü seçin.')
         if not (item['category'] or item['name']):

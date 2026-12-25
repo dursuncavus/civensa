@@ -434,11 +434,13 @@ def register(app):
             except HTTPException:pass
         from .ar_typeset_keys import section_keys
         from .models import ARResourceRow, ARSectionContent, ARUnitWorkflowEvent, User
+        tables = {k: {**report['resources'][k], 'kind': k} for k, spec in service.TABLES.items()
+                  if spec[0] == code and k in report['resources']}
         keys=[];resource_keys={}
         if not report['frozen']:
             _,content=service.section_pair(db,doc,code)
             keys=section_keys(db,content)
-            for kind in service.TABLES:
+            for kind in tables:
                 resource_keys[kind]=list(db.scalars(select(ARResourceRow.stable_key).where(
                     ARResourceRow.document_id==doc.id,ARResourceRow.table_kind==kind).order_by(ARResourceRow.position,ARResourceRow.id)))
         approvals=list(db.scalars(select(ARUnitWorkflowEvent).where(ARUnitWorkflowEvent.document_id==doc.id,
@@ -453,8 +455,10 @@ def register(app):
             'resource_key_map':resource_keys, 'typeset_approvals':approvals, 'user':user,'report':report,'section':section,'statuses':service.STATUSES,
             'reopen_allowed':reopen_allowed,'similarities':ar_similarity.for_report(db,user,report),
             'editable':not report['frozen'] and service.can_edit(db,user,doc,definition),
-            'tables':{k:{**report['resources'][k],'kind':k} for k,v in service.TABLES.items() if v[0]==code},
-            'employment':service.EMPLOYMENT,'owners':{'directorate':'Müdürlük','strategy':'Strateji','finance':'Mali Hizmetler'},
+            'tables':tables,
+            'category_options':service.CATEGORY_OPTIONS, 'category_suggestions':service.CATEGORY_SUGGESTIONS,
+            'resource_numbers':service.RESOURCE_NUMBERS,
+            'owners':{'directorate':'Müdürlük','strategy':'Strateji','finance':'Mali Hizmetler'},
             'events':events}
 
     @router.get('/activity-sections/reports/{document_id}')
@@ -493,7 +497,7 @@ def register(app):
                 if form.get(f'include_{i}')!='on':continue
                 row={key:str(form.get(f'{key}_{i}','')) for key,_ in service.TABLES[kind][2]}
                 if f'stable_key_{i}' in form:row['stable_key']=str(form.get(f'stable_key_{i}',''))
-                for key in ('count','area'):
+                for key in service.RESOURCE_NUMBERS:
                     if key in row:
                         try:row[key]=parse_number(row[key])
                         except ValueError:service.fail(f'{service.TABLES[kind][1]}, {i+1}. satır: Sayı okunamadı. Örneğin 12.500 veya 12.500,23 girin.')

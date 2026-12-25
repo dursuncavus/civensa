@@ -1590,6 +1590,10 @@
             "Türü 1"
           ],
           [
+            "list",
+            "categories-vehicles"
+          ],
+          [
             "name",
             "category_0"
           ]
@@ -1673,6 +1677,10 @@
           [
             "aria-label",
             "Türü 2"
+          ],
+          [
+            "list",
+            "categories-vehicles"
           ],
           [
             "name",
@@ -1760,6 +1768,10 @@
             "Türü 3"
           ],
           [
+            "list",
+            "categories-vehicles"
+          ],
+          [
             "name",
             "category_2"
           ]
@@ -1822,6 +1834,22 @@
       ],
       [
         "button",
+        []
+      ],
+      [
+        "option",
+        []
+      ],
+      [
+        "option",
+        []
+      ],
+      [
+        "option",
+        []
+      ],
+      [
+        "option",
         []
       ]
     ],
@@ -5256,6 +5284,10 @@
             "Türü 1"
           ],
           [
+            "list",
+            "categories-vehicles"
+          ],
+          [
             "name",
             "category_0"
           ]
@@ -5339,6 +5371,10 @@
           [
             "aria-label",
             "Türü 2"
+          ],
+          [
+            "list",
+            "categories-vehicles"
           ],
           [
             "name",
@@ -5426,6 +5462,10 @@
             "Türü 3"
           ],
           [
+            "list",
+            "categories-vehicles"
+          ],
+          [
             "name",
             "category_2"
           ]
@@ -5488,6 +5528,22 @@
       ],
       [
         "button",
+        []
+      ],
+      [
+        "option",
+        []
+      ],
+      [
+        "option",
+        []
+      ],
+      [
+        "option",
+        []
+      ],
+      [
+        "option",
         []
       ]
     ],
@@ -16249,13 +16305,13 @@
     "{% endif %}",
     "{% for key,label in t.columns %}",
     "{% set value=resource_attempt.get(key~'_'~i,'') if resource_kind==kind else row.get(key) %}",
-    "{% if key=='ownership' or (kind=='employment' and key=='category') %}",
-    "{% for option in (employment if key=='category' else (['mülk','kira','tahsis'] if kind=='buildings' else ['mülk','kira'])) %}",
+    "{% if key=='ownership' or (kind in category_options and key=='category') %}",
+    "{% for option in (category_options[kind] if key=='category' else (['mülk','kira','tahsis'] if kind=='buildings' else ['mülk','kira'])) %}",
     "{% if value==option %}",
     "{% endif %}",
     "{% endfor %}",
     "{% else %}",
-    "{% if key in ['count','area'] %}",
+    "{% if key in resource_numbers %}",
     "{% endif %}",
     "{% endif %}",
     "{% endfor %}",

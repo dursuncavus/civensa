@@ -86,6 +86,6 @@ def test_inventory_refuses_wrong_schema():
         try:
             inventory.execute(engine)
         except inventory.live.Refusal as exc:
-            assert 'c219b1c2d3e4' in str(exc)
+            assert 'c230a1b2c3d4' in str(exc)
         else:
             raise AssertionError('wrong schema must refuse')

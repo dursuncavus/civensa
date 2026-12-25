@@ -91,11 +91,14 @@ class ARResourceRow(Base):
     purpose: Mapped[str] = mapped_column(Text, default='')
     ownership: Mapped[str] = mapped_column(String(20), default='')
     count: Mapped[int | None] = mapped_column(Integer)
+    vacant_count: Mapped[int | None] = mapped_column(Integer)
     area: Mapped[Decimal | None] = mapped_column(Numeric(20, 2))
     __table_args__ = (UniqueConstraint('document_id', 'table_kind', 'stable_key', name='uq_ar_resource_stable_key'),
         CheckConstraint('count IS NULL OR count >= 0'),
         CheckConstraint('area IS NULL OR area >= 0'),
-        CheckConstraint("table_kind IN ('employment','education','gender','buildings','vehicles','hardware','software')"))
+        CheckConstraint('vacant_count IS NULL OR vacant_count >= 0', name='ck_ar_resource_rows_vacant_count'),
+        CheckConstraint("table_kind IN ('employment','education','gender','buildings','vehicles','hardware','software',"
+                        "'staffing','age','service_years')", name='ck_ar_resource_rows_table_kind'))
 
 
 class ARDocumentFreeze(Base):
