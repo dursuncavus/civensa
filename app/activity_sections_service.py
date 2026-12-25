@@ -514,6 +514,17 @@ def core_rows(db,revision_id,period_id):
              directions.get(definitions[b.definition_revision_id].indicator_id) or 'higher') for i,b in pairs]
 
 
+def year_end_estimate(data,latest):
+    """Strateji (Ali, 25.12.2026): the Strateji master workbook is the basis of the
+    year-end estimate, so a verified actual imported from that workbook is shown
+    as the estimate; otherwise only an estimate pinned in the definition is used."""
+    from .actual_import_service import WORKBOOK_SOURCE_TITLE
+    if latest and latest.state=='verified' and any(isinstance(e,dict) and e.get('title')==WORKBOOK_SOURCE_TITLE
+            for e in json.loads(latest.evidence_json or '[]')):
+        return latest.value
+    return data.get('year_end_estimate')
+
+
 def subprogram_info(db,subprogram_id):
     from .listing_memo import memo
     from .models import SubProgram
@@ -562,7 +573,7 @@ def core_summary(db,doc):
             # CIV-229: Bakanlık izleme formu grouping; 2026 is the first program-budget
             # year, so the previous-period actual stays empty (kılavuz 23.12.2026).
             'program':sub['program'],'subprogram':sub['subprogram'],'subprogram_goal':sub['goal'],
-            'previous_actual':None,'year_end_estimate':data.get('year_end_estimate'),
+            'previous_actual':None,'year_end_estimate':year_end_estimate(data,latest),
             'direction':direction,
             'data_source':data.get('data_source',''), 'actual':latest.value if latest else None,
             'actual_state':latest.state if latest else 'missing','raw_text':latest.raw_text if latest else '',

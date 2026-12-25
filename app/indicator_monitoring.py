@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from .sunum.recipes import indicator_comparison, number
 
-ACHIEVED, PARTIAL, EXCEEDED, MISSED = 'Ulaşıldı', 'Kısmen ulaşıldı', 'Aşıldı', 'Ulaşılmadı'
+ACHIEVED, PARTIAL, EXCEEDED, MISSED = 'Ulaşıldı', 'Kısmen Ulaşıldı', 'Aşıldı', 'Ulaşılmadı'
 # Same ±10 % band as the directorate rehber's deviation rule.
 EXCEED_FROM = Decimal('110')
 
